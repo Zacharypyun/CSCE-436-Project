@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartCart — CSCE 436 Prototype</title>
+  <style>
+    /* Define CSS variables that the prototype depends on */
+    :root {
+      --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --color-background-secondary: #111111;
+      --border-radius-lg: 20px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: #0D0D0D;
+      font-family: var(--font-sans);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Original prototype fragment below ─────────────────────────────── -->
+
+<style>
+#sc * { box-sizing: border-box; margin: 0; padding: 0; }
+#sc input, #sc button { font-family: var(--font-sans); outline: none; }
+#sc input::placeholder { color: #3A3A3A; }
+#sc input:focus { border-color: #4ADE80 !important; }
+.sc-drop.drag-hover { background: rgba(74,222,128,0.1) !important; border-color: #4ADE80 !important; }
+[draggable=true] { cursor: grab; user-select: none; }
+@keyframes sc-fadein { from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)} }
+.sc-new { animation: sc-fadein 0.22s ease; }
+@keyframes sc-pg { from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:translateX(0)} }
+.sc-page-in { animation: sc-pg 0.28s ease; }
+@keyframes sc-mic-blink { 0%,100%{opacity:1}50%{opacity:0.45} }
+.sc-mic-on { animation: sc-mic-blink 0.9s infinite; border-color: #4ADE80 !important; }
+@keyframes sc-bounce { 0%{transform:scale(1)}50%{transform:scale(1.18)}100%{transform:scale(1)} }
+.sc-bounce { animation: sc-bounce 0.25s ease; }
+#sc-lst1::-webkit-scrollbar { width: 3px; }
+#sc-lst1::-webkit-scrollbar-track { background: transparent; }
+#sc-lst1::-webkit-scrollbar-thumb { background: #2A2A2A; border-radius: 3px; }
+#sc-upcoming::-webkit-scrollbar { width: 3px; }
+#sc-upcoming::-webkit-scrollbar-track { background: transparent; }
+#sc-upcoming::-webkit-scrollbar-thumb { background: #2A2A2A; border-radius: 3px; }
+</style>
+
+<div id="sc" style="display:flex;justify-content:center;padding:24px 0;background:var(--color-background-secondary);border-radius:var(--border-radius-lg);">
+  <div style="width:375px;height:780px;border-radius:44px;border:9px solid #1C1C1E;background:#0A0A0A;overflow:hidden;display:flex;flex-direction:column;">
+
+    <div style="background:#0A0A0A;padding:12px 28px 6px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+      <span style="font-size:12px;color:#555;font-weight:500;">9:41</span>
+      <div style="width:100px;height:22px;background:#181818;border-radius:14px;"></div>
+      <span style="font-size:11px;color:#555;">●●● 100%</span>
+    </div>
+
+    <!-- PAGE 1 -->
+    <div id="sc-p1" style="flex:1;display:flex;flex-direction:column;min-height:0;">
+
+      <div style="padding:10px 20px 8px;display:flex;justify-content:space-between;align-items:flex-start;flex-shrink:0;">
+        <div>
+          <div style="font-size:24px;font-weight:700;color:#FFFFFF;letter-spacing:-0.5px;line-height:1.1;">SmartCart</div>
+        </div>
+        <div style="display:flex;gap:6px;margin-top:2px;">
+          <div style="background:#141414;border:1px solid #242424;border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
+            <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><circle cx="8.5" cy="5.5" r="3" stroke="#FBC02D" stroke-width="1.4"/><path d="M2 14.5c0-3.5 2.9-4.5 6.5-4.5s6.5 1 6.5 4.5" stroke="#FBC02D" stroke-width="1.4" stroke-linecap="round"/><path d="M12.5 1.5l.7 2h2l-1.6 1.2.6 2-1.7-1.2-1.7 1.2.6-2L9.8 3.5h2z" fill="#FBC02D" opacity="0.65"/></svg>
+          </div>
+          <div style="background:#141414;border:1px solid #242424;border-radius:10px;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 1.5h14M1 6h14M1 10.5h14" stroke="#666" stroke-width="1.5" stroke-linecap="round"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="padding:2px 20px 12px;display:flex;gap:8px;flex-shrink:0;">
+        <input id="sc-inp1" type="text" placeholder="Add an item..."
+          style="flex:1;background:#141414;border:1.5px solid #242424;border-radius:12px;padding:11px 14px;color:#F0F0F0;font-size:14px;"
+          onkeydown="if(event.key==='Enter')scAdd()">
+        <button id="sc-mic1" onclick="scMic1()"
+          style="background:#141414;border:1.5px solid #242424;border-radius:12px;width:44px;height:44px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:#4ADE80;transition:border-color .2s;">
+          <svg width="13" height="17" viewBox="0 0 13 17" fill="none"><rect x="4" y="0" width="5" height="9.5" rx="2.5" fill="#4ADE80"/><path d="M1 7c0 3.3 2.5 5 5.5 5S12 10.3 12 7" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round" fill="none"/><line x1="6.5" y1="12" x2="6.5" y2="15.5" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round"/><line x1="4" y1="15.5" x2="9" y2="15.5" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div style="padding:0 20px 12px;flex-shrink:0;">
+        <div style="font-size:11px;font-weight:600;color:#494949;letter-spacing:.3px;margin-bottom:8px;">Category buckets — drag items here</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;" id="sc-bkts"></div>
+      </div>
+
+      <div style="border-top:1px solid #161616;flex-shrink:0;"></div>
+
+      <!-- scrollable list region -->
+      <div style="padding:10px 20px 0;display:flex;flex-direction:column;min-height:0;flex:1;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-shrink:0;">
+          <div style="font-size:11px;font-weight:600;color:#494949;letter-spacing:.3px;">Shopping list</div>
+          <div style="font-size:11px;color:#444;" id="sc-cnt1"></div>
+        </div>
+        <div id="sc-lst1" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:5px;padding-right:2px;padding-bottom:8px;"></div>
+      </div>
+
+      <div style="padding:10px 20px 26px;border-top:1px solid #161616;flex-shrink:0;">
+        <button id="sc-asort" onclick="scAutoSort()"
+          style="width:100%;background:#141414;border:1.5px solid #242424;border-radius:12px;padding:12px;color:#E0E0E0;font-size:14px;margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;transition:border-color .3s,color .3s;">
+          <svg width="14" height="12" viewBox="0 0 14 12" fill="none"><path d="M1 1.5h12M3 6h8M5 10.5h4" stroke="#60A5FA" stroke-width="1.5" stroke-linecap="round"/></svg>
+          Auto-sort by aisle
+        </button>
+        <button onclick="scGoShop()"
+          style="width:100%;background:#4ADE80;border:none;border-radius:12px;padding:13px;color:#0A0A0A;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;">
+          Start shopping
+          <svg width="16" height="14" viewBox="0 0 16 14" fill="none"><path d="M2 7h12M9 2l5 5-5 5" stroke="#0A0A0A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- PAGE 2 -->
+    <div id="sc-p2" style="flex:1;display:none;flex-direction:column;min-height:0;">
+      <div style="padding:10px 20px 8px;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;">
+        <button onclick="scGoList()" style="background:#141414;border:1px solid #242424;border-radius:10px;padding:7px 13px;color:#888;font-size:13px;cursor:pointer;">← Back</button>
+        <div style="font-size:16px;font-weight:600;color:#fff;">Shopping mode</div>
+        <div style="font-size:12px;color:#4ADE80;font-weight:600;" id="sc-prog-lbl">0 / 0</div>
+      </div>
+      <div style="padding:2px 20px 12px;flex-shrink:0;">
+        <div style="background:#1A1A1A;border-radius:4px;height:4px;overflow:hidden;">
+          <div id="sc-pbar" style="background:#4ADE80;height:100%;width:0%;transition:width .4s ease;border-radius:4px;"></div>
+        </div>
+      </div>
+      <div style="padding:0 20px 10px;display:flex;gap:8px;flex-shrink:0;">
+        <input id="sc-inp2" type="text" placeholder="Add item on the fly..."
+          style="flex:1;background:#141414;border:1.5px solid #242424;border-radius:12px;padding:9px 12px;color:#F0F0F0;font-size:13px;"
+          onkeydown="if(event.key==='Enter')scAddFly()">
+        <button onclick="scAddFly()" style="background:#141414;border:1.5px solid #242424;border-radius:12px;padding:9px 12px;color:#4ADE80;font-size:13px;cursor:pointer;white-space:nowrap;">+ Add</button>
+      </div>
+      <div style="padding:0 20px 10px;flex-shrink:0;">
+        <div style="font-size:11px;color:#494949;letter-spacing:.3px;margin-bottom:6px;">Current aisle</div>
+        <div id="sc-cur-aisle"></div>
+      </div>
+      <div style="border-top:1px solid #161616;flex-shrink:0;"></div>
+      <div style="padding:10px 20px 0;display:flex;flex-direction:column;min-height:0;flex:1;">
+        <div style="font-size:11px;color:#494949;letter-spacing:.3px;margin-bottom:8px;flex-shrink:0;">Coming up</div>
+        <div id="sc-upcoming" style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:4px;padding-bottom:8px;"></div>
+      </div>
+      <div style="padding:10px 20px 26px;border-top:1px solid #161616;flex-shrink:0;">
+        <div id="sc-nxt-card" style="background:#141414;border:2px solid #252525;border-radius:16px;padding:15px;margin-bottom:12px;transition:border-color .3s;">
+          <div style="font-size:11px;color:#555;margin-bottom:4px;">Next item</div>
+          <div id="sc-nxt-name" style="font-size:22px;font-weight:700;color:#FFFFFF;line-height:1.15;"></div>
+          <div id="sc-nxt-badges" style="display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;"></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 68px 1fr;gap:8px;margin-bottom:10px;align-items:center;">
+          <button id="sc-mic2" onclick="scMic2()" style="background:#141414;border:1.5px solid #242424;border-radius:12px;padding:11px 10px;color:#4ADE80;font-size:14px;cursor:pointer;width:100%;align-self:center;display:flex;align-items:center;justify-content:center;transition:border-color .2s;">
+            <svg width="13" height="17" viewBox="0 0 13 17" fill="none"><rect x="4" y="0" width="5" height="9.5" rx="2.5" fill="#4ADE80"/><path d="M1 7c0 3.3 2.5 5 5.5 5S12 10.3 12 7" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round" fill="none"/><line x1="6.5" y1="12" x2="6.5" y2="15.5" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round"/><line x1="4" y1="15.5" x2="9" y2="15.5" stroke="#4ADE80" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+          <button id="sc-chk-btn" onclick="scCheck()" style="width:68px;height:68px;background:#4ADE80;border:none;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;">
+            <svg width="28" height="22" viewBox="0 0 28 22" fill="none"><path d="M2 11L10 19L26 3" stroke="#0A0A0A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button onclick="scSkip()" style="background:#141414;border:1.5px solid #242424;border-radius:12px;padding:11px 10px;color:#888;font-size:14px;cursor:pointer;width:100%;align-self:center;">Skip</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const CATS=[
+  {id:'produce',label:'Produce',color:'#4ADE80',bg:'#0A1F0C'},
+  {id:'dairy',label:'Dairy',color:'#60A5FA',bg:'#071624'},
+  {id:'meat',label:'Meat',color:'#F87171',bg:'#200A0A'},
+  {id:'pantry',label:'Pantry',color:'#FBC02D',bg:'#1E1200'},
+  {id:'frozen',label:'Frozen',color:'#67E8F9',bg:'#031618'},
+  {id:'bakery',label:'Bakery',color:'#C084FC',bg:'#110520'},
+];
+const CAT_ORDER=['produce','dairy','meat','pantry','frozen','bakery'];
+const ALC={dairy:'#60A5FA',nuts:'#F87171',gluten:'#FBC02D'};
+let items=[
+  {id:1,name:'Whole milk, 1 gal',cat:null,alerts:['dairy'],done:false},
+  {id:2,name:'Peanut butter',cat:null,alerts:['nuts'],done:false},
+  {id:3,name:'Spinach, 5 oz',cat:null,alerts:[],done:false},
+  {id:4,name:'Sourdough bread',cat:null,alerts:['gluten'],done:false},
+  {id:5,name:'Chicken breast, 2 lb',cat:null,alerts:[],done:false},
+  {id:6,name:'Frozen peas',cat:null,alerts:[],done:false},
+  {id:7,name:'Greek yogurt',cat:null,alerts:['dairy'],done:false},
+  {id:8,name:'Almonds, 8 oz',cat:null,alerts:['nuts'],done:false},
+];
+let nid=9,dragId=null,shopQ=[],shopIdx=0;
+let mic1on=false,mic1t=null,mic2on=false,mic2t=null;
+const voiceQ=['Orange juice','Cherry tomatoes','Pasta sauce','Oat milk','Cheddar cheese','Ground beef','Frozen waffles'];
+let vi=0;
+const CMAP=[
+  [/milk|cheese|yogurt|butter|cream/i,'dairy'],
+  [/chicken|beef|pork|fish|salmon|turkey|lamb|shrimp|bacon|steak|sausage|crab/i,'meat'],
+  [/spinach|apple|orange|banana|lettuce|tomato|carrot|broccoli|kale|berr|grape|celery|garlic|avocado|lemon|lime|cucumber|pepper|potato|onion/i,'produce'],
+  [/frozen|ice.?cream|peas|corn|waffle/i,'frozen'],
+  [/bread|bagel|muffin|cake|cookie|donut|roll|bun|sourdough|croissant|tortilla/i,'bakery'],
+  [/./,'pantry']
+];
+function catFor(n){for(const[r,c]of CMAP)if(r.test(n))return c;return'pantry';}
+function alertsFor(n){const a=[];if(/(milk|cheese|yogurt|butter|cream|dairy)/i.test(n))a.push('dairy');if(/(peanut|almond|walnut|cashew|pecan|nut)/i.test(n))a.push('nuts');if(/(bread|wheat|flour|pasta|gluten|rye)/i.test(n))a.push('gluten');return a;}
+
+function renderBuckets(){
+  document.getElementById('sc-bkts').innerHTML=CATS.map(c=>{
+    const cnt=items.filter(i=>i.cat===c.id).length;
+    return`<div class="sc-drop"data-cat="${c.id}"ondragover="event.preventDefault();this.classList.add('drag-hover')"ondragleave="this.classList.remove('drag-hover')"ondrop="scDrop(event,'${c.id}')"style="background:${c.bg};border:1.5px solid ${c.color}28;border-radius:10px;padding:8px 5px;text-align:center;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:all .2s;"><div style="font-size:11px;font-weight:600;color:${c.color};line-height:1.2;">${c.label}</div><div id="bc-${c.id}"style="font-size:11px;color:${c.color}66;">${cnt>0?cnt+' item'+(cnt>1?'s':''):'drop here'}</div></div>`;
+  }).join('');
+}
+function updateBCounts(){CATS.forEach(c=>{const el=document.getElementById('bc-'+c.id);if(!el)return;const cnt=items.filter(i=>i.cat===c.id).length;el.textContent=cnt>0?cnt+' item'+(cnt>1?'s':''):'drop here';});}
+
+function renderList(){
+  document.getElementById('sc-cnt1').textContent=items.length+' item'+(items.length!==1?'s':'');
+  document.getElementById('sc-lst1').innerHTML=items.map(item=>{
+    const cat=item.cat?CATS.find(c=>c.id===item.cat):null;
+    const al=item.alerts.map(a=>`<span style="font-size:11px;background:${ALC[a]}18;color:${ALC[a]};border:1px solid ${ALC[a]}35;border-radius:5px;padding:1px 6px;">${a}</span>`).join('');
+    const catBadge=cat?`<span style="font-size:11px;background:${cat.bg};color:${cat.color};border:1px solid ${cat.color}35;border-radius:5px;padding:1px 6px;">${cat.label}</span>`:'';
+    const badges=catBadge+al;
+    return`<div class="sc-new"draggable="true"ondragstart="dragId=${item.id}"ondragend="document.querySelectorAll('.sc-drop').forEach(z=>z.classList.remove('drag-hover'))"style="display:flex;align-items:center;gap:8px;background:#141414;border:1px solid #1E1E1E;border-radius:10px;padding:9px 11px;flex-shrink:0;"><div style="display:flex;flex-direction:column;gap:3px;flex-shrink:0;"><div style="width:14px;height:1.5px;background:#333;border-radius:1px;"></div><div style="width:14px;height:1.5px;background:#333;border-radius:1px;"></div><div style="width:14px;height:1.5px;background:#333;border-radius:1px;"></div></div><div style="flex:1;min-width:0;"><div style="font-size:13px;color:#F0F0F0;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</div>${badges?`<div style="display:flex;align-items:center;gap:4px;margin-top:3px;flex-wrap:wrap;">${badges}</div>`:''}</div><button onclick="scRemove(${item.id})"style="background:none;border:none;color:#333;font-size:18px;padding:0 0 0 4px;flex-shrink:0;line-height:1;cursor:pointer;">×</button></div>`;
+  }).join('')||'<div style="text-align:center;color:#333;font-size:13px;padding:16px 0;">No items — add some above</div>';
+}
+
+function scDrop(e,catId){e.preventDefault();document.querySelectorAll('.sc-drop').forEach(z=>z.classList.remove('drag-hover'));if(dragId){const item=items.find(i=>i.id===dragId);if(item)item.cat=catId;dragId=null;updateBCounts();renderList();}}
+function scAdd(){const v=document.getElementById('sc-inp1').value.trim();if(!v)return;items.unshift({id:nid++,name:v,cat:null,alerts:alertsFor(v),done:false});document.getElementById('sc-inp1').value='';updateBCounts();renderList();}
+function scRemove(id){items=items.filter(i=>i.id!==id);updateBCounts();renderList();}
+
+function scAutoSort(){
+  const btn=document.getElementById('sc-asort');
+  const un=items.filter(i=>!i.cat);
+  if(!un.length){items.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));renderList();btn.style.borderColor='#4ADE80';btn.style.color='#4ADE80';setTimeout(()=>{btn.style.borderColor='#242424';btn.style.color='#E0E0E0';},1500);return;}
+  btn.innerHTML='Sorting items…';btn.disabled=true;
+  un.forEach((item,i)=>{setTimeout(()=>{item.cat=catFor(item.name);updateBCounts();renderList();if(i===un.length-1){items.sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat));renderList();btn.innerHTML='<svg width="14" height="12" viewBox="0 0 14 12" fill="none"><path d="M1 1.5h12M3 6h8M5 10.5h4" stroke="#4ADE80" stroke-width="1.5" stroke-linecap="round"/></svg> All sorted!';btn.style.borderColor='#4ADE80';btn.style.color='#4ADE80';btn.disabled=false;setTimeout(()=>{btn.innerHTML='<svg width="14" height="12" viewBox="0 0 14 12" fill="none"><path d="M1 1.5h12M3 6h8M5 10.5h4" stroke="#60A5FA" stroke-width="1.5" stroke-linecap="round"/></svg> Auto-sort by aisle';btn.style.borderColor='#242424';btn.style.color='#E0E0E0';},2000);}},i*280+120);});
+}
+
+function scMic1(){const btn=document.getElementById('sc-mic1');if(mic1on){clearTimeout(mic1t);mic1on=false;btn.classList.remove('sc-mic-on');return;}mic1on=true;btn.classList.add('sc-mic-on');mic1t=setTimeout(()=>{document.getElementById('sc-inp1').value=voiceQ[vi%voiceQ.length];vi++;mic1on=false;btn.classList.remove('sc-mic-on');},2000);}
+
+function scGoShop(){
+  items.forEach(i=>{if(!i.cat)i.cat=catFor(i.name);});
+  renderList();updateBCounts();
+  shopQ=[...items].sort((a,b)=>CAT_ORDER.indexOf(a.cat)-CAT_ORDER.indexOf(b.cat)).map(i=>({...i,done:false}));
+  shopIdx=0;
+  document.getElementById('sc-p1').style.display='none';
+  const p2=document.getElementById('sc-p2');p2.style.display='flex';p2.classList.add('sc-page-in');
+  updateShop();
+}
+function scGoList(){document.getElementById('sc-p2').style.display='none';document.getElementById('sc-p1').style.display='flex';renderList();}
+
+function updateShop(){
+  const done=shopIdx,total=shopQ.length,pct=total>0?Math.round(done/total*100):0;
+  document.getElementById('sc-pbar').style.width=pct+'%';
+  document.getElementById('sc-prog-lbl').textContent=done+' / '+total;
+  if(shopIdx>=shopQ.length){document.getElementById('sc-nxt-card').innerHTML='<div style="text-align:center;padding:8px 0;"><div style="font-size:15px;color:#4ADE80;font-weight:700;">All done!</div><div style="font-size:12px;color:#555;margin-top:4px;">Your list is complete.</div></div>';document.getElementById('sc-upcoming').innerHTML='';document.getElementById('sc-cur-aisle').innerHTML='';return;}
+  const cur=shopQ[shopIdx],cat=CATS.find(c=>c.id===cur.cat);
+  document.getElementById('sc-nxt-name').textContent=cur.name;
+  const nb=(cat?`<span style="font-size:11px;background:${cat.bg};color:${cat.color};border:1px solid ${cat.color}35;border-radius:6px;padding:2px 7px;">${cat.label}</span>`:'')+cur.alerts.map(a=>`<span style="font-size:11px;background:${ALC[a]}18;color:${ALC[a]};border:1px solid ${ALC[a]}35;border-radius:6px;padding:2px 7px;">${a} alert</span>`).join('');
+  document.getElementById('sc-nxt-badges').innerHTML=nb;
+  document.getElementById('sc-nxt-card').style.borderColor=cur.alerts.length>0?ALC[cur.alerts[0]]:'#252525';
+  if(cat)document.getElementById('sc-cur-aisle').innerHTML=`<div style="background:${cat.bg};border:1.5px solid ${cat.color}35;border-radius:8px;padding:6px 14px;display:inline-flex;align-items:center;gap:6px;"><span style="font-size:13px;font-weight:600;color:${cat.color};">${cat.label}</span></div>`;
+  document.getElementById('sc-upcoming').innerHTML=shopQ.slice(shopIdx+1).map((it,i)=>`<div style="display:flex;align-items:center;gap:8px;background:#0E0E0E;border:1px solid #1A1A1A;border-radius:8px;padding:7px 10px;flex-shrink:0;opacity:${Math.max(1-i*0.18,0.25)};"><div style="width:5px;height:5px;background:#333;border-radius:50%;flex-shrink:0;"></div><span style="font-size:12px;color:#777;">${it.name}</span></div>`).join('');
+}
+
+function scCheck(){if(shopIdx>=shopQ.length)return;const btn=document.getElementById('sc-chk-btn');btn.classList.add('sc-bounce');setTimeout(()=>btn.classList.remove('sc-bounce'),250);shopIdx++;updateShop();}
+function scSkip(){if(shopIdx>=shopQ.length)return;const it=shopQ.splice(shopIdx,1)[0];shopQ.push(it);updateShop();}
+function scAddFly(){const v=document.getElementById('sc-inp2').value.trim();if(!v)return;const it={id:nid++,name:v,cat:catFor(v),alerts:alertsFor(v),done:false};items.push(it);shopQ.push(it);document.getElementById('sc-inp2').value='';updateShop();}
+function scMic2(){const btn=document.getElementById('sc-mic2');if(mic2on){clearTimeout(mic2t);mic2on=false;btn.classList.remove('sc-mic-on');return;}mic2on=true;btn.classList.add('sc-mic-on');mic2t=setTimeout(()=>{document.getElementById('sc-inp2').value=voiceQ[vi%voiceQ.length];vi++;mic2on=false;btn.classList.remove('sc-mic-on');},2000);}
+
+items.forEach(i=>{if(!i.cat)i.cat=catFor(i.name);});
+renderBuckets();renderList();
+</script>
+
+</body>
+</html>
