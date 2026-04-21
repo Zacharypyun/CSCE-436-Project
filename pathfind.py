@@ -1,16 +1,17 @@
+import streamlit as st
 import matplotlib.pyplot as plt
 import matplotlib.patches as mpatches
-from matplotlib.widgets import Button
-from matplotlib.patches import FancyArrowPatch
 import numpy as np
 import heapq
 from PIL import Image
 import os
 
+st.set_page_config(page_title="Grocery Store Pathfinder", layout="wide")
+
 # Store image
 IMG_PATH = os.path.join(os.path.dirname(__file__), "GroceryStore.png")
 
-# Node locations (x, y as percentages of image width/height 0-1)
+# Node locations 
 NODES = {
     "enter_exit": (0.8785, 0.9485),
     "produce_bottom": (0.8785, 0.688),
@@ -81,144 +82,71 @@ NODE_LABELS = {
     "produce": "Produce",
 }
 
-# Edges
 EDGES = [
-    # Vertical aisles
-    ("top_left", "milk"),
-    ("milk", "eggs"),
-    ("eggs", "bottom_left"),
-    ("cheese_spices_top", "spices"),
-    ("spices", "spices_bottom"),
-    ("frozen_top", "frozen"),
-    ("frozen", "frozen_bottom"),
-    ("cereals_top", "cereals"),
-    ("cereals", "cereals_bottom"),
-    ("snacks_top", "snacks"),
-    ("snacks", "snacks_bottom"),
-    ("soda_top", "soda"),
-    ("soda", "soda_bottom"),
-    ("canned_top", "canned"),
-    ("canned", "canned_bottom"),
-    ("soup_top", "soup"),
-    ("soup", "soup_bottom"),
-    ("candy_top", "candy"),
-    ("candy", "candy_bottom"),
-    ("bread_top", "bread"),
-    ("bread", "bread_bottom"),
-    ("produce_top", "produce"),
-    ("produce", "produce_bottom"),
-    # Horizontal top row
-    ("top_left", "cheese_spices_top"),
-    ("cheese_spices_top", "frozen_top"),
-    ("frozen_top", "deli"),
-    ("deli", "cereals_top"),
-    ("cereals_top", "snacks_top"),
-    ("snacks_top", "soda_top"),
-    ("soda_top", "canned_top"),
-    ("canned_top", "soup_top"),
-    ("soup_top", "candy_top"),
-    ("candy_top", "bread_top"),
+    ("top_left", "milk"), ("milk", "eggs"), ("eggs", "bottom_left"),
+    ("cheese_spices_top", "spices"), ("spices", "spices_bottom"),
+    ("frozen_top", "frozen"), ("frozen", "frozen_bottom"),
+    ("cereals_top", "cereals"), ("cereals", "cereals_bottom"),
+    ("snacks_top", "snacks"), ("snacks", "snacks_bottom"),
+    ("soda_top", "soda"), ("soda", "soda_bottom"),
+    ("canned_top", "canned"), ("canned", "canned_bottom"),
+    ("soup_top", "soup"), ("soup", "soup_bottom"),
+    ("candy_top", "candy"), ("candy", "candy_bottom"),
+    ("bread_top", "bread"), ("bread", "bread_bottom"),
+    ("produce_top", "produce"), ("produce", "produce_bottom"),
+    ("top_left", "cheese_spices_top"), ("cheese_spices_top", "frozen_top"),
+    ("frozen_top", "deli"), ("deli", "cereals_top"),
+    ("cereals_top", "snacks_top"), ("snacks_top", "soda_top"),
+    ("soda_top", "canned_top"), ("canned_top", "soup_top"),
+    ("soup_top", "candy_top"), ("candy_top", "bread_top"),
     ("bread_top", "produce_top"),
-    # Horizontal bottom row
-    ("spices_bottom", "bottom_left"),
-    ("spices_bottom", "frozen_bottom"),
-    ("frozen_bottom", "cereals_bottom"),
-    ("cereals_bottom", "snacks_bottom"),
-    ("snacks_bottom", "soda_bottom"),
-    ("soda_bottom", "canned_bottom"),
-    ("canned_bottom", "soup_bottom"),
-    ("soup_bottom", "candy_bottom"),
-    ("candy_bottom", "bread_bottom"),
-    ("bread_bottom", "produce_bottom"),
-    # Additional connections
-    ("enter_exit", "produce_bottom"),
-    ("enter_exit", "bread_bottom"),
+    ("spices_bottom", "bottom_left"), ("spices_bottom", "frozen_bottom"),
+    ("frozen_bottom", "cereals_bottom"), ("cereals_bottom", "snacks_bottom"),
+    ("snacks_bottom", "soda_bottom"), ("soda_bottom", "canned_bottom"),
+    ("canned_bottom", "soup_bottom"), ("soup_bottom", "candy_bottom"),
+    ("candy_bottom", "bread_bottom"), ("bread_bottom", "produce_bottom"),
+    ("enter_exit", "produce_bottom"), ("enter_exit", "bread_bottom"),
     ("enter_exit", "candy_bottom"),
-    ("checkout1", "enter_exit"),
-    ("checkout2", "enter_exit"),
-    ("checkout3", "enter_exit"),
-    ("checkout4", "enter_exit"),
+    ("checkout1", "enter_exit"), ("checkout2", "enter_exit"),
+    ("checkout3", "enter_exit"), ("checkout4", "enter_exit"),
     ("checkout5", "enter_exit"),
-    ("checkout1", "frozen_bottom"),
-    ("checkout2", "cereals_bottom"),
-    ("checkout3", "snacks_bottom"),
-    ("checkout4", "soda_bottom"),
-    ("checkout5", "canned_bottom"),
-    ("checkout6", "soup_bottom"),
-    ("deli", "frozen_top"),
-    ("deli", "cereals_top"),
+    ("checkout1", "frozen_bottom"), ("checkout2", "cereals_bottom"),
+    ("checkout3", "snacks_bottom"), ("checkout4", "soda_bottom"),
+    ("checkout5", "canned_bottom"), ("checkout6", "soup_bottom"),
+    ("deli", "frozen_top"), ("deli", "cereals_top"),
 ]
-
-# Searchable categories and route helpers
-SEARCHABLE_LABEL_MAP = {}
-for node_id, label in NODE_LABELS.items():
-    normalized_label = "".join(ch for ch in label.lower() if ch.isalnum() or ch.isspace())
-    normalized_id = "".join(ch for ch in node_id.lower() if ch.isalnum() or ch.isspace())
-    SEARCHABLE_LABEL_MAP[normalized_label] = node_id
-    SEARCHABLE_LABEL_MAP[normalized_id] = node_id
-
-ALIASES = {
-    "meat": "soup_top",
-    "meat poultry seafood": "soup_top",
-}
-for alias, node_id in ALIASES.items():
-    SEARCHABLE_LABEL_MAP[alias] = node_id
-
-CHECKOUT_NODES = [
-    "checkout1", "checkout2", "checkout3",
-    "checkout4", "checkout5", "checkout6"
-]
-
-def normalize_text(text):
-    return "".join(ch for ch in text.lower() if ch.isalnum() or ch.isspace()).strip()
-
-def resolve_search_target(token):
-    normalized = normalize_text(token)
-    return SEARCHABLE_LABEL_MAP.get(normalized)
-
-def parse_search_targets(raw_input):
-    targets = []
-    for token in raw_input.split(","):
-        token = token.strip()
-        if not token:
-            continue
-        node_id = resolve_search_target(token)
-        if node_id is None:
-            raise ValueError(
-                f"Unknown category '{token}'. Valid categories are: {', '.join(sorted(NODE_LABELS.values()))}"
-            )
-        if node_id == "enter_exit":
-            continue
-        if node_id in CHECKOUT_NODES:
-            raise ValueError(
-                "Checkout nodes are selected automatically. Please enter only shopping categories."
-            )
-        if node_id not in targets:
-            targets.append(node_id)
-    if not targets:
-        raise ValueError("No valid target categories were entered.")
-    return targets
-
-def euclidean_distance(a, b):
-    return np.hypot(a[0] - b[0], a[1] - b[1])
 
 DIRECTED_EDGES = {
-    ("checkout1", "enter_exit"),
-    ("checkout2", "enter_exit"),
-    ("checkout3", "enter_exit"),
-    ("checkout4", "enter_exit"),
-    ("checkout5", "enter_exit"),
-    ("checkout6", "enter_exit"),
+    ("checkout1", "enter_exit"), ("checkout2", "enter_exit"),
+    ("checkout3", "enter_exit"), ("checkout4", "enter_exit"),
+    ("checkout5", "enter_exit"), ("checkout6", "enter_exit"),
 }
+
+CHECKOUT_NODES = ["checkout1", "checkout2", "checkout3",
+                  "checkout4", "checkout5", "checkout6"]
+
+ALIASES = {"meat": "soup_top", "meat poultry seafood": "soup_top"}
+
+# Searchable label map
+SEARCHABLE_LABEL_MAP = {}
+for node_id, label in NODE_LABELS.items():
+    SEARCHABLE_LABEL_MAP["".join(ch for ch in label.lower() if ch.isalnum() or ch.isspace())] = node_id
+    SEARCHABLE_LABEL_MAP["".join(ch for ch in node_id.lower() if ch.isalnum() or ch.isspace())] = node_id
+for alias, nid in ALIASES.items():
+    SEARCHABLE_LABEL_MAP[alias] = nid
+
+# Graph
+def euclidean_distance(a, b):
+    return np.hypot(a[0] - b[0], a[1] - b[1])
 
 def build_weighted_graph(edges, directed_edges=None):
     directed_edges = directed_edges or set()
     graph = {}
     for a, b in edges:
-        weight = euclidean_distance(NODES[a], NODES[b])
-        graph.setdefault(a, {})[b] = weight
+        w = euclidean_distance(NODES[a], NODES[b])
+        graph.setdefault(a, {})[b] = w
         if (a, b) not in directed_edges:
-            graph.setdefault(b, {})[a] = weight
+            graph.setdefault(b, {})[a] = w
     return graph
 
 GRAPH = build_weighted_graph(EDGES, directed_edges=DIRECTED_EDGES)
@@ -226,11 +154,9 @@ GRAPH = build_weighted_graph(EDGES, directed_edges=DIRECTED_EDGES)
 def shortest_path(graph, start, goal):
     if start == goal:
         return [start]
-
     dist = {start: 0.0}
     prev = {}
     queue = [(0.0, start)]
-
     while queue:
         current_dist, node = heapq.heappop(queue)
         if current_dist > dist.get(node, float("inf")):
@@ -243,38 +169,17 @@ def shortest_path(graph, start, goal):
                 dist[neighbor] = new_cost
                 prev[neighbor] = node
                 heapq.heappush(queue, (new_cost, neighbor))
-
     if goal not in dist:
         return None
-
     path = [goal]
     while path[-1] != start:
         path.append(prev[path[-1]])
     path.reverse()
     return path
 
-def _closest_checkout_path(start_node):
-    best_path = None
-    best_cost = float("inf")
-    for checkout in CHECKOUT_NODES:
-        segment = shortest_path(GRAPH, start_node, checkout)
-        if segment is None:
-            continue
-        cost = sum(GRAPH[segment[i]][segment[i + 1]] for i in range(len(segment) - 1))
-        if cost < best_cost:
-            best_cost = cost
-            best_path = segment
-    if best_path is None:
-        raise ValueError(f"No checkout route available from {start_node}.")
-    return best_path
-
 def build_route(target_ids):
-    if not target_ids:
-        raise ValueError("No target categories provided.")
-
     all_nodes = ["enter_exit"] + target_ids + CHECKOUT_NODES
-    pair_dist = {}
-    pair_path = {}
+    pair_dist, pair_path = {}, {}
     for a in all_nodes:
         for b in all_nodes:
             if a == b:
@@ -283,14 +188,11 @@ def build_route(target_ids):
             if path is None:
                 continue
             pair_path[(a, b)] = path
-            pair_dist[(a, b)] = sum(
-                GRAPH[path[i]][path[i + 1]] for i in range(len(path) - 1)
-            )
+            pair_dist[(a, b)] = sum(GRAPH[path[i]][path[i+1]] for i in range(len(path)-1))
 
     n = len(target_ids)
     full_mask = (1 << n) - 1
-    dp = {}
-    prev = {}
+    dp, prev = {}, {}
 
     for i, target in enumerate(target_ids):
         if ("enter_exit", target) not in pair_dist:
@@ -305,21 +207,18 @@ def build_route(target_ids):
             state = (mask, last)
             if state not in dp:
                 continue
-            cost_so_far = dp[state]
             for nxt in range(n):
                 if mask & (1 << nxt):
                     continue
                 if (target_ids[last], target_ids[nxt]) not in pair_dist:
                     continue
                 next_state = (mask | (1 << nxt), nxt)
-                candidate = cost_so_far + pair_dist[(target_ids[last], target_ids[nxt])]
+                candidate = dp[state] + pair_dist[(target_ids[last], target_ids[nxt])]
                 if candidate < dp.get(next_state, float("inf")):
                     dp[next_state] = candidate
                     prev[next_state] = last
 
-    best_cost = float("inf")
-    best_last = None
-    best_checkout = None
+    best_cost, best_last, best_checkout = float("inf"), None, None
     for last in range(n):
         state = (full_mask, last)
         if state not in dp:
@@ -335,12 +234,11 @@ def build_route(target_ids):
                 best_last = last
                 best_checkout = checkout
 
-    if best_last is None or best_checkout is None:
+    if best_last is None:
         raise ValueError("Unable to build a complete shopping route.")
 
     ordered_targets = []
-    mask = full_mask
-    last = best_last
+    mask, last = full_mask, best_last
     while last is not None:
         ordered_targets.append(target_ids[last])
         prev_last = prev[(mask, last)]
@@ -352,14 +250,18 @@ def build_route(target_ids):
     for target in ordered_targets:
         segment = pair_path[(route[-1], target)]
         route.extend(segment[1:])
-
-    checkout_segment = pair_path[(route[-1], best_checkout)]
-    route.extend(checkout_segment[1:])
-
-    final_segment = pair_path[(best_checkout, "enter_exit")]
-    route.extend(final_segment[1:])
-
+    route.extend(pair_path[(route[-1], best_checkout)][1:])
+    route.extend(pair_path[(best_checkout, "enter_exit")][1:])
     return route
+
+# Step helpers
+def compute_visible_route_indices(route):
+    seen, visible = set(), []
+    for index, node in enumerate(route):
+        if node not in seen or (index == len(route) - 1 and node == "enter_exit"):
+            visible.append(index)
+            seen.add(node)
+    return visible
 
 def get_node_display_name(node_id):
     if node_id in NODE_LABELS:
@@ -371,33 +273,27 @@ def get_node_display_name(node_id):
 
 def get_step_label(node_id, target_ids):
     if node_id == "enter_exit":
-        return "Entrance / Exit"
+        return "🚪 Entrance / Exit"
     if node_id == "top_left":
-        return "Passing through Dairy aisle"
+        return "↕ Passing through Dairy aisle"
     if node_id == "bottom_left":
-        return "Passing through Eggs aisle"
+        return "↕ Passing through Eggs aisle"
     if node_id.endswith("_bottom"):
-        return "Passing through checkout lines"
+        return "↔ Passing through checkout lines"
     if node_id in CHECKOUT_NODES:
-        return f"Proceed to {NODE_LABELS.get(node_id, 'checkout')}"
-
-    meat_aisle_tops = {
-        "produce_top", "bread_top", "candy_top",
-        "soup_top", "canned_top", "soda_top",
-    }
-    deli_aisle_tops = {"snacks_top", "cereals_top", "frozen_top"}
-
-    if node_id in meat_aisle_tops:
-        return "Passing through Meat, Poultry, Seafood aisle"
-    if node_id in deli_aisle_tops:
-        return "Passing through Deli aisle"
-
+        return f"🛒 Proceed to {NODE_LABELS.get(node_id, 'checkout')}"
+    meat_tops = {"produce_top", "bread_top", "candy_top", "soup_top", "canned_top", "soda_top"}
+    deli_tops = {"snacks_top", "cereals_top", "frozen_top"}
+    if node_id in meat_tops:
+        return "↔ Passing through Meat, Poultry, Seafood aisle"
+    if node_id in deli_tops:
+        return "↔ Passing through Deli aisle"
     label = get_node_display_name(node_id)
     if node_id in target_ids:
-        return f"Collect {label}"
+        return f"⭐ Collect {label}"
     if node_id.endswith("_top") or node_id.endswith("_bottom"):
-        return f"Passing through {label} aisle"
-    return f"Pass through {label}"
+        return f"↕ Passing through {label} aisle"
+    return f"→ Pass through {label}"
 
 # Colors
 COL_UNVISITED  = "#C8C8C8"
@@ -410,19 +306,11 @@ COL_LABEL_VIS  = "#042C53"
 COL_LABEL_CUR  = "#042C53"
 COL_LABEL_UNV  = "#555555"
 
-# Graph rendering
-def show_graph():
-    img = load_store_image()
-    fig, ax = plt.subplots(figsize=(14, 9))
-    render_store_graph(ax, img)
-    plt.show()
-
+@st.cache_data
 def load_store_image():
     try:
         return np.array(Image.open(IMG_PATH))
     except FileNotFoundError:
-        print(f"Warning: image not found at {IMG_PATH}")
-        print("Running without background image.")
         return None
 
 def render_store_graph(ax, img, route=None, current_step=None, targets=None):
@@ -434,14 +322,11 @@ def render_store_graph(ax, img, route=None, current_step=None, targets=None):
     if img is not None:
         ax.imshow(img, extent=[0, 1, 1, 0], aspect="auto", alpha=0.85, zorder=0)
 
-    route_edges = set()
-    visited_nodes = set()
-    current_node = None
-
+    route_edges, visited_nodes, current_node = set(), set(), None
     if route is not None:
         current_step = len(route) - 1 if current_step is None else max(0, min(current_step, len(route) - 1))
         current_node = route[current_step]
-        visited_nodes = set(route[: current_step + 1])
+        visited_nodes = set(route[:current_step + 1])
         for i in range(current_step):
             a, b = route[i], route[i + 1]
             route_edges.add((a, b))
@@ -451,12 +336,12 @@ def render_store_graph(ax, img, route=None, current_step=None, targets=None):
         xa, ya = NODES[a]
         xb, yb = NODES[b]
         is_path = (a, b) in route_edges
-        color = COL_PATH_EDGE if is_path else COL_PLAIN_EDGE
-        lw = 2.8 if is_path else 1.0
-        alpha = 0.95 if is_path else 0.55
-        linestyle = "-" if is_path else (0, (4, 4))
-        ax.plot([xa, xb], [ya, yb], color=color, linewidth=lw, alpha=alpha,
-                linestyle=linestyle, solid_capstyle="round", zorder=1)
+        ax.plot([xa, xb], [ya, yb],
+                color=COL_PATH_EDGE if is_path else COL_PLAIN_EDGE,
+                linewidth=2.8 if is_path else 1.0,
+                alpha=0.95 if is_path else 0.55,
+                linestyle="-" if is_path else (0, (4, 4)),
+                solid_capstyle="round", zorder=1)
 
     for nid, (nx, ny) in NODES.items():
         is_current = nid == current_node
@@ -464,30 +349,15 @@ def render_store_graph(ax, img, route=None, current_step=None, targets=None):
         is_target = targets is not None and nid in targets
 
         if is_current:
-            radius = 0.018
-            fc = COL_CURRENT
-            ec = "#11295A"
-            lw = 2.2
+            radius, fc, ec, lw = 0.018, COL_CURRENT, "#11295A", 2.2
         elif is_target and is_visited:
-            radius = 0.013
-            fc = COL_VISITED
-            ec = "#184F98"
-            lw = 1.4
+            radius, fc, ec, lw = 0.013, COL_VISITED, "#184F98", 1.4
         elif is_target:
-            radius = 0.013
-            fc = COL_ITEM_BADGE
-            ec = "#8D2640"
-            lw = 1.4
+            radius, fc, ec, lw = 0.013, COL_ITEM_BADGE, "#8D2640", 1.4
         elif is_visited:
-            radius = 0.013
-            fc = COL_VISITED
-            ec = "#184F98"
-            lw = 1.4
+            radius, fc, ec, lw = 0.013, COL_VISITED, "#184F98", 1.4
         else:
-            radius = 0.010
-            fc = COL_UNVISITED
-            ec = "#777777"
-            lw = 1.0
+            radius, fc, ec, lw = 0.010, COL_UNVISITED, "#777777", 1.0
 
         circle = plt.Circle((nx, ny), radius, fc=fc, ec=ec, linewidth=lw, zorder=3)
         ax.add_patch(circle)
@@ -500,127 +370,124 @@ def render_store_graph(ax, img, route=None, current_step=None, targets=None):
 
         label_text = NODE_LABELS.get(nid, "")
         if label_text:
-            if is_current:
-                text_color = COL_LABEL_CUR
-                fontweight = "bold"
-            elif is_visited:
-                text_color = COL_LABEL_VIS
-                fontweight = "normal"
-            else:
-                text_color = COL_LABEL_UNV
-                fontweight = "normal"
+            text_color = COL_LABEL_CUR if is_current else (COL_LABEL_VIS if is_visited else COL_LABEL_UNV)
+            fontweight = "bold" if is_current else "normal"
             ax.text(nx, ny + radius + 0.020, label_text,
                     ha="center", va="top", fontsize=6.5, color=text_color,
                     fontweight=fontweight, zorder=4,
                     bbox=dict(boxstyle="round,pad=0.10", fc="white", ec="none", alpha=0.7))
 
-# Main visualiser class
-class PathfindingViz:
-    def __init__(self, route, target_ids):
-        self.route = route
-        self.target_ids = set(target_ids)
-        self.visible_route_indices = self._compute_visible_route_indices(route)
-        self.current_step = 0
-        self.total_steps = len(self.visible_route_indices)
-        self.img = load_store_image()
+# Streamlit UI
+def main():
+    st.title("🛒 Grocery Store Pathfinder")
+    st.markdown("Select the sections you need to visit and get the optimal route through the store.")
 
-        self.fig = plt.figure(figsize=(14, 9), facecolor="#F8F8F6")
-        self.fig.canvas.manager.set_window_title("Grocery Store — Shopping Route")
+    img = load_store_image()
 
-        self.ax = self.fig.add_axes([0.01, 0.12, 0.98, 0.82])
-        self.title_ax = self.fig.add_axes([0.01, 0.95, 0.98, 0.04])
-        self.counter_ax = self.fig.add_axes([0.80, 0.01, 0.18, 0.06])
-        self.legend_ax = self.fig.add_axes([0.01, 0.01, 0.50, 0.06])
-
-        self.ax.axis("off")
-        self.title_ax.axis("off")
-        self.counter_ax.axis("off")
-        self.legend_ax.axis("off")
-
-        self.title_text = self.title_ax.text(
-            0.5, 0.5, "", ha="center", va="center",
-            fontsize=12, fontweight="bold", color="#1A1A2E",
-            transform=self.title_ax.transAxes
+    # Sidebar: item selection
+    with st.sidebar:
+        st.header("🗒️ Shopping List")
+        selectable = {
+            nid: label for nid, label in NODE_LABELS.items()
+            if nid not in CHECKOUT_NODES and nid != "enter_exit"
+        }
+        selected_ids = st.multiselect(
+            "Select sections to visit:",
+            options=list(selectable.keys()),
+            format_func=lambda nid: selectable[nid],
+            placeholder="Choose sections..."
         )
+        go = st.button("Find Best Route", type="primary", use_container_width=True)
 
-        self.counter_text = self.counter_ax.text(
-            0.5, 0.5, "", ha="center", va="center",
-            fontsize=11, color="#6B7280",
-            transform=self.counter_ax.transAxes
-        )
+    # Session state
+    if "route" not in st.session_state:
+        st.session_state.route = None
+        st.session_state.visible_indices = []
+        st.session_state.step = 0
+        st.session_state.targets = set()
+
+    if go:
+        if not selected_ids:
+            st.sidebar.error("Please select at least one section.")
+        else:
+            try:
+                route = build_route(selected_ids)
+                st.session_state.route = route
+                st.session_state.visible_indices = compute_visible_route_indices(route)
+                st.session_state.step = 0
+                st.session_state.targets = set(selected_ids)
+            except ValueError as e:
+                st.error(str(e))
+
+    # Display
+    if st.session_state.route:
+        route = st.session_state.route
+        vis_indices = st.session_state.visible_indices
+        total_steps = len(vis_indices)
+        step = st.session_state.step
+        visible_index = vis_indices[step]
+        current_node = route[visible_index]
+
+        # Step label
+        step_label = get_step_label(current_node, st.session_state.targets)
+        st.subheader(step_label)
+
+        # Navigation
+        col1, col2, col3 = st.columns([1, 3, 1])
+        with col1:
+            if st.button("◀ Prev", disabled=(step == 0), use_container_width=True):
+                st.session_state.step -= 1
+                st.rerun()
+        with col2:
+            st.markdown(
+                f"<div style='text-align:center;color:#6B7280;padding-top:6px;'>Step {step + 1} / {total_steps}</div>",
+                unsafe_allow_html=True
+            )
+        with col3:
+            if st.button("Next ▶", disabled=(step == total_steps - 1), use_container_width=True):
+                st.session_state.step += 1
+                st.rerun()
+
+        # Map
+        fig, ax = plt.subplots(figsize=(14, 9), facecolor="#F8F8F6")
+        render_store_graph(ax, img, route=route,
+                           current_step=visible_index,
+                           targets=st.session_state.targets)
 
         legend_elements = [
-            mpatches.Patch(facecolor=COL_VISITED, label="Visited node"),
-            mpatches.Patch(facecolor=COL_CURRENT, label="Current node"),
-            mpatches.Patch(facecolor=COL_PATH_EDGE, label="Route edge"),
-            mpatches.Patch(facecolor=COL_ITEM_BADGE, label="Target"),
+            mpatches.Patch(facecolor=COL_VISITED, label="Visited"),
+            mpatches.Patch(facecolor=COL_CURRENT, label="Current location"),
+            mpatches.Patch(facecolor=COL_PATH_EDGE, label="Route"),
+            mpatches.Patch(facecolor=COL_ITEM_BADGE, label="Target section"),
         ]
-        self.legend_ax.legend(handles=legend_elements, loc="center left",
-                              ncol=4, frameon=False, fontsize=9,
-                              handlelength=1.0, handleheight=0.8)
+        ax.legend(handles=legend_elements, loc="lower left",
+                  ncol=4, frameon=True, fontsize=9,
+                  handlelength=1.0, handleheight=0.8,
+                  bbox_to_anchor=(0.0, -0.05))
 
-        ax_prev = self.fig.add_axes([0.52, 0.015, 0.10, 0.055])
-        ax_next = self.fig.add_axes([0.63, 0.015, 0.10, 0.055])
-        self.btn_prev = Button(ax_prev, "◀  Prev", color="#FFFFFF", hovercolor="#EAF4FB")
-        self.btn_next = Button(ax_next, "Next  ▶", color="#FFFFFF", hovercolor="#EAF4FB")
-        self.btn_prev.on_clicked(self._on_prev)
-        self.btn_next.on_clicked(self._on_next)
-        for btn in (self.btn_prev, self.btn_next):
-            btn.label.set_fontsize(11)
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
 
-        self._draw()
-
-    def _compute_visible_route_indices(self, route):
-        seen = set()
-        visible = []
-        for index, node in enumerate(route):
-            if node not in seen or (index == len(route) - 1 and node == "enter_exit"):
-                visible.append(index)
-                seen.add(node)
-        return visible
-
-    def _on_prev(self, _event):
-        if self.current_step > 0:
-            self.current_step -= 1
-            self._draw()
-
-    def _on_next(self, _event):
-        if self.current_step < self.total_steps - 1:
-            self.current_step += 1
-            self._draw()
-
-    def _draw(self):
-        self.ax.cla()
-        visible_index = self.visible_route_indices[self.current_step]
-        render_store_graph(self.ax, self.img, route=self.route,
-                           current_step=visible_index, targets=self.target_ids)
-
-        current_node = self.route[visible_index]
-        step_label = get_step_label(current_node, self.target_ids)
-        self.title_text.set_text(step_label)
-        self.counter_text.set_text(f"Step {self.current_step + 1} / {self.total_steps}")
-
-        self.btn_prev.ax.set_visible(self.current_step > 0)
-        self.btn_next.ax.set_visible(self.current_step < self.total_steps - 1)
-        self.fig.canvas.draw_idle()
-
-    def show(self):
-        plt.show()
+        # Steps summary in sidebar
+        with st.sidebar:
+            st.markdown("---")
+            st.markdown("**📋 Full Route**")
+            for i, idx in enumerate(vis_indices):
+                node = route[idx]
+                label = get_step_label(node, st.session_state.targets)
+                if i == step:
+                    st.markdown(f"**→ {label}**")
+                else:
+                    st.markdown(f"&nbsp;&nbsp;&nbsp;{label}", unsafe_allow_html=True)
+    else:
+        # Show blank map
+        fig, ax = plt.subplots(figsize=(14, 9), facecolor="#F8F8F6")
+        render_store_graph(ax, img)
+        plt.tight_layout()
+        st.pyplot(fig, use_container_width=True)
+        plt.close(fig)
+        st.info("👈 Select sections from the sidebar and click **Find Best Route** to get started.")
 
 if __name__ == "__main__":
-    print("Available categories:")
-    for node_id, label in sorted(NODE_LABELS.items(), key=lambda item: item[1]):
-        if node_id == "enter_exit" or node_id in CHECKOUT_NODES:
-            continue
-        print(f" - {label}")
-    print("(checkouts are chosen automatically, and entry/exit is always start/end.)")
-    raw = input("Enter comma-separated categories to visit: ")
-    try:
-        selected_targets = parse_search_targets(raw)
-    except ValueError as exc:
-        print(exc)
-        print("Please try again with valid categories.")
-    else:
-        route = build_route(selected_targets)
-        viz = PathfindingViz(route, selected_targets)
-        viz.show()
+    main()
